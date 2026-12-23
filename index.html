@@ -25,12 +25,13 @@ li b{display:block;overflow-wrap:anywhere;font-weight:600}li small{color:var(--s
 .more{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}.more button{flex:1}.more .bad{color:var(--bad)}.more input{flex:1 1 100%;height:48px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 14px}
 #undo{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:560px;margin:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:#fff;border-radius:14px;padding:6px 6px 6px 16px}#undo span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#undo button{border:0;background:#fff;color:#143b66;font-weight:600}
 /* the open file stops above the iPhone home bar and below the clock */
-#v{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--end);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#v{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--end);padding:0 env(safe-area-inset-right) max(0px,calc(env(safe-area-inset-bottom) - 10px)) env(safe-area-inset-left)}
+html.app{height:100vh}html.app #v{bottom:auto;height:100vh}
 #bar{display:flex;align-items:center;gap:4px;background:var(--bar);color:#fff;margin:0 calc(-1*env(safe-area-inset-right)) 0 calc(-1*env(safe-area-inset-left));padding:env(safe-area-inset-top) calc(6px + env(safe-area-inset-right)) 0 calc(6px + env(safe-area-inset-left))}
 #bar button{min-height:46px;border:0;background:transparent;color:#fff;font-weight:600;padding:0 12px}#bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;text-align:center}
 #v.full #bar{padding-bottom:0}#v.full #bar>*{display:none}
 #exit{position:absolute;left:50%;top:env(safe-area-inset-top);transform:translateX(-50%);min-height:44px;border:0;border-radius:0 0 14px 14px;background:var(--bar);color:#fff;font-size:15px;opacity:.86}
-iframe{flex:1;width:100%;border:0;min-height:0;background:var(--end)}
+iframe{flex:1;display:block;width:100%;border:0;min-height:0;background:var(--end)}
 @media(prefers-reduced-motion:no-preference){#undo{animation:u .2s}@keyframes u{from{transform:translateY(20px);opacity:0}}}
 </style></head><body>
 <header><div><h1>HTML Opener</h1><p>Files stay on this device. Nothing is uploaded.</p>
@@ -40,6 +41,7 @@ iframe{flex:1;width:100%;border:0;min-height:0;background:var(--end)}
 <div id="v" hidden><div id="bar"><button id="back">Close</button><span id="nm"></span><button id="again">Restart</button><button id="full">Full</button></div><button id="exit" hidden>Show bar</button></div>
 <script>
 (function(){
+if(navigator.standalone||window.matchMedia&&matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('app');
 var $=function(i){return document.getElementById(i)},db=null,mem=[],openRow='',now=null,gone=null,timer=0;
 function say(t){$('msg').textContent=t||''}
 function open(cb){try{var r=indexedDB.open('opener',1);r.onupgradeneeded=function(){r.result.createObjectStore('f',{keyPath:'name'})};r.onsuccess=function(){db=r.result;cb()};r.onerror=r.onblocked=function(){cb()}}catch(e){cb()}}
@@ -61,7 +63,7 @@ function list(){all(function(A){var u=$('list');u.textContent='';$('empty').hidd
  u.appendChild(li)})})}
 $('ubtn').onclick=function(){var f=gone;clearTimeout(timer);$('undo').hidden=true;gone=null;if(f)put(f,function(e){say(e);list()})};
 // each file runs in a sealed frame: its scripts work, but it cannot read the other saved files
-function frame(){var o=$('v').querySelector('iframe'),i=document.createElement('iframe');if(o)o.parentNode.removeChild(o);i.setAttribute('sandbox','allow-scripts allow-forms allow-pointer-lock allow-popups');i.title=now.name;i.srcdoc=now.html;$('v').appendChild(i)}
+function frame(){var o=$('v').querySelector('iframe'),i=document.createElement('iframe');if(o)o.parentNode.removeChild(o);i.setAttribute('sandbox','allow-scripts allow-forms allow-pointer-lock allow-popups');i.title=now.name;i.srcdoc=now.html.replace(/env\(\s*safe-area-inset-(top|bottom|left|right)\s*(,[^()]*)?\)/g,'0px');$('v').appendChild(i)}
 function full(on){$('v').classList.toggle('full',on);$('exit').hidden=!on}
 function show(f){now=f;$('nm').textContent=f.name;full(false);frame();$('v').hidden=false;f.used=Date.now();put(f,function(){})}
 function shut(){var i=$('v').querySelector('iframe');if(i)i.parentNode.removeChild(i);$('v').hidden=true;now=null;list()}
