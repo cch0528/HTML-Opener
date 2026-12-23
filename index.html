@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>HTML Opener</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="HTML Opener">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<style>
+:root{--bg:#eef3f7;--card:#fff;--ink:#14212c;--soft:#526270;--line:#cdd7df;--on:#1f5fa8;--onink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#161d23;--card:#202a32;--ink:#eef3f6;--soft:#a7b5c0;--line:#3a4852;--on:#6aaaf0;--onink:#0b1218}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:auto;padding:28px 18px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}p{color:var(--soft);margin:0 0 18px}
+button,.pick{font:inherit;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+.pick{display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:var(--on);border-color:var(--on);color:var(--onink);font-weight:600}
+.pick input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;font-size:60px}
+.pick:focus-within,button:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+ul{list-style:none;margin:22px 0 0;padding:0}li{display:flex;gap:10px;margin-bottom:10px}
+li .o{flex:1;min-width:0;text-align:left;padding:10px 16px}li b{display:block;overflow-wrap:anywhere;font-weight:600}li small{color:var(--soft)}
+#msg{min-height:24px;margin:14px 0 0}
+#v{position:fixed;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;background:var(--bg)}#v[hidden]{display:none}
+#bar{display:flex;align-items:center;gap:12px;padding:4px 10px;background:var(--card);border-bottom:1px solid var(--line)}#bar button{min-height:44px;border:0;color:var(--on);font-weight:600;padding:0 8px}#bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+iframe{flex:1;width:100%;border:0;min-height:0;background:#fff}
+</style></head><body>
+<main><h1>HTML Opener</h1><p>Files stay on this device. Nothing is uploaded.</p>
+<label class="pick">Choose an HTML file<input id="file" type="file" accept=".html,.htm,text/html"></label>
+<div id="msg" role="status"></div><ul id="list"></ul></main>
+<div id="v" hidden><div id="bar"><button id="back">Close</button><span id="nm"></span></div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},db=null,mem=[];
+function say(t){$('msg').textContent=t||''}
+function open(cb){try{var r=indexedDB.open('opener',1);r.onupgradeneeded=function(){r.result.createObjectStore('f',{keyPath:'name'})};r.onsuccess=function(){db=r.result;cb()};r.onerror=function(){cb()}}catch(e){cb()}}
+function store(m){return db.transaction('f',m).objectStore('f')}
+function all(cb){if(!db)return cb(mem);var r=store('readonly').getAll();r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(mem)}}
+function save(f,cb){if(!db){mem=mem.filter(function(x){return x.name!=f.name}).concat(f);return cb()}try{var t=db.transaction('f','readwrite');t.objectStore('f').put(f);t.oncomplete=function(){cb()};t.onerror=t.onabort=function(){cb('This file could not be kept, so choose it again next time.')}}catch(e){cb('This file could not be kept, so choose it again next time.')}}
+function del(n){if(!db){mem=mem.filter(function(x){return x.name!=n});return list()}var t=db.transaction('f','readwrite');t.objectStore('f').delete(n);t.oncomplete=list}
+function list(){all(function(a){var u=$('list');u.textContent='';a.sort(function(x,y){return y.at-x.at}).forEach(function(f){
+ var li=document.createElement('li'),o=document.createElement('button'),b=document.createElement('b'),s=document.createElement('small'),d=document.createElement('button'),sure=0;
+ o.className='o';b.textContent=f.name;s.textContent=(f.html.length/1048576).toFixed(1)+' MB, added '+new Date(f.at).toLocaleDateString();o.appendChild(b);o.appendChild(s);o.onclick=function(){show(f)};
+ d.textContent='Delete';d.setAttribute('aria-label','Delete '+f.name);d.onclick=function(){if(sure)return del(f.name);sure=1;d.textContent='Sure?';setTimeout(function(){sure=0;d.textContent='Delete'},3000)};
+ li.appendChild(o);li.appendChild(d);u.appendChild(li)})})}
+// the file runs in a sealed frame: its scripts work, but it cannot read the other saved files
+function show(f){var i=document.createElement('iframe');i.setAttribute('sandbox','allow-scripts allow-forms allow-pointer-lock');i.title=f.name;i.srcdoc=f.html;$('nm').textContent=f.name;$('v').appendChild(i);$('v').hidden=false;$('back').focus()}
+$('back').onclick=function(){var i=$('v').querySelector('iframe');if(i)i.parentNode.removeChild(i);$('v').hidden=true};
+$('file').onchange=function(){var f=this.files[0],el=this;if(!f)return;say('Opening '+f.name);var r=new FileReader();r.onload=function(){var x={name:f.name,html:r.result,at:Date.now()};el.value='';save(x,function(e){say(e);list();show(x)})};r.onerror=function(){say('That file could not be read.')};r.readAsText(f)};
+open(list);if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+if('serviceWorker' in navigator&&location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script></body></html>
